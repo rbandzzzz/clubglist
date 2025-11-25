@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ivy Club Theatre Guest List</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f4f4;
+        margin: 40px;
+    }
+    .container {
+        max-width: 900px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h1 { color: #333; }
+    input, button, select {
+        padding: 10px;
+        margin: 8px 0;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    th, td {
+        padding: 10px;
+        border: 1px solid #ddd;
+        text-align: center;
+    }
+    th {
+        cursor: pointer;
+        background: #fafafa;
+    }
+    .checkin-btn { background: green; color: white; border: none; padding: 8px 12px; }
+    .reset-btn { background: darkred; color: white; }
+    .export-btn { background: navy; color: white; }
+    .password-screen {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.7);
+        display: flex; align-items: center; justify-content: center;
+    }
+    .password-box {
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        text-align: center;
+        width: 300px;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- PASSWORD SCREEN -->
+<div class="password-screen" id="passwordScreen">
+    <div class="password-box">
+        <h2>Enter Access PIN</h2>
+        <input type="password" id="pin" placeholder="PIN">
+        <br><br>
+        <button onclick="checkPIN()">Enter</button>
+    </div>
+</div>
+
+<div class="container" id="mainContent" style="display:none;">
+
+    <h1>Ivy Club • Theatre Guest List</h1>
+
+    <!-- Add Guest -->
+    <h3>Add Guest</h3>
+    <input type="text" id="guestName" placeholder="Guest full name">
+    <button onclick="addGuest()">Add</button>
+
+    <!-- Tools -->
+    <br>
+    <input type="text" id="searchBox" onkeyup="searchGuests()" placeholder="Search guests...">
+    <button class="reset-btn" onclick="resetTonight()">Reset Tonight</button>
+    <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+
+    <!-- Guest Table -->
+    <table id="guestTable">
+        <thead>
+            <tr>
+                <th onclick="sortBy('name')">Name ▼</th>
+                <th onclick="sortBy('visits')">Visits ▼</th>
+                <th onclick="sortBy('lastVisit')">Last Visit ▼</th>
+                <th>Check-In</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    const PIN = "1234";
+
+    function checkPIN() {
+        const entered = document.getElementById("pin").value;
+        if (entered === PIN) {
+            document.getElementById("passwordScreen").style.display = "none";
+            document.getElementById("mainContent").style.display = "block";
+        } else {
+            alert("Incorrect PIN");
+        }
+    }
+
+    /* -----------------------------------------
+       PRELOADED GUEST LIST (Alphabetised)
+    ------------------------------------------*/
+
+    let guestNames = [
+"Abigail Burrows","Abigail Foster","Adele Yemitan","Adeola Yemitan","Afi Ninomiya",
+"Ai Ninomiya","Aled Pennock","Aled Williams","Alex Crawford","Alex Durrell","Alex Jaouen",
+"Alex Law","Alex Mallalieu","Alice Boxer","Ali Pollard","Alysha Sontaé","Amber Lin",
+"Amena El-Kindy","Amy Charlotte Pickard","Ania","Annabelle Aquino","Annakanako Mohri",
+"Angela Whelan","Anouk van Laake","Anna Francolini","Anna Kato","Andie Dew",
+"Andrew Francis","Angela Whelan","Annakanako Mohri","Arthur Boan","Barnaby Philpott",
+"Barney Hudson","Bella Brown","Ben Clare","Ben Coates","Ben Cracknell","Ben Goffe",
+"Benji Lord","Ben Coates","Benji Lord","Bito Florz","Blair Gibson","Boaz Chad",
+"Bobo Lai","Brendan Coyle","Brie Larson","Cal T King","Carl Au","Cáit Canavan",
+"Catriona Parker","Charlie Herd","Charlie Stemp","Charlie Stidwill","Charlotte Batten",
+"Chris Avison","Christina Tedders","Christopher Smith","Claire Hartley",
+"Claire Machin","Claire McInerney","Claudia Hillairet","Colin Burnicle","Colm O'Regan",
+"Connie Price","Conner Peirson","Cree Cheers-Aslanian","Dai Tabuchi","Daniel Lapainbe",
+"Dan Day","Danni Rose","Davina Shum","David Babani","David Kane","David McDonagh",
+"Dave Shute","DeAngelo Jones","Deanna Myers","Devon James-Bowen","Diego Andres Rodriguez",
+"Dianne Pilkington","Dominique Hamiliton","Duncan Parker","Eoin Daly","Elise Campbell",
+"Elvira Warn","Emily Annegarne","Emily Olive Boyd","Emily Rudaz","Emma Hodgson",
+"Eoin Daly","Gabriela Benedetti","Gaby French","Gaby Robertson","Gary Brown",
+"Gem Johnstone","Gemma Harrison","Gemma McErlane","Georgia Bird","Georgi Cheers-Aslanian",
+"Giles Deacon","Glesni Roberts","Gordon Greenberg","Greg Hicks","Hammed Animashaun",
+"Hannah Bristow","Hannah Varley","Harry Holmes","Helena Purvis","Heather Lai",
+"Holly Khan","Honor Ramsdale","Ian Carlyle","Ian McIntosh","Ifan Gwilym-Jones",
+"Iskandar Sharazuddin","Jack Hartigan","Jack Miles","Jacob Bottomley","Jacob Dacthler",
+"Jacob Evans","James Daly","James Olivas","James Pheby","James Turner","Jamie Zubairi",
+"Java Tate","Jenny Glynn","Jenni Murison","Jess Shead","Jo Dunne","Jo Goldsmith-Eteson",
+"Jo Nead","Jo Parsons","Joanna Grant","Jon Kindon","Jon Tsouras","Jonno Scouse",
+"Jonathan Harrison-Walsh","Jonathan Lee","Jordan Littlewood","Julia Van Geleen",
+"Julie Slienger","Karina Olsen","Kasper Hilton-Hille","Kate Morley","Katie Hall",
+"Katie Steele","Kimberley Walker","Kirsty Anne Shaw","Kumiko Mendl","Kyle D'Marni",
+"Kyeirah D'Marni","Laurie Kirkby","Laura Hammond","Lauren Hitchen","Lewis Jacobson",
+"Liam Wrate","Lily Wanqiao Li","Linski Kilcourse","Lisa Brindley","Lizzie Wootten",
+"Locke Vidovic","Lorrell Rawlins","Louis Mackrodt","Lucie Jones","Lucy Park",
+"Lucy Rodgers","Luka Vidovic","Maisie Jackaman","Malika Chinn","Marième Diouf",
+"Mark Extance","Mark Leedell","Matt Beveridge","Matt Byham","Matt Gillett",
+"Matt Smith","Matt Watkins","Matthew Dunster","Matthew Elliot-Campbell","Matthew J Loughran",
+"Matthew Leonhart","Melissa Cooke","Melissa Magalini","Michael Baxter","Michael Crowne",
+"Michael Frankz","Michael Lin","Mia Mullarkey","Millie Cousins","Miranda Hennessy",
+"Mireia Mambo","Moi Tran","Monica Swayne","Myla Carmen","Nancy Msiska","Natasha Leaver",
+"Nardia Ruth","Neil Crossley","Nicki Brown","Nozomi Shiba","Ollie Hannifan",
+"Oliver Jacobson","Olivia Roberts","Olivia Savage","Ophelie Hillairet","Paul Bamford",
+"Paul McArthur","Paige Peddie","Patrick Vaill","Perry O'Dea","Pete Hutchison",
+"Philip Doherty","Phyllis Ho","Phoebe Kirkby","Rachel Bainbridge","Rachel Clare Chan",
+"Rachel Lidster","Rachel Zegler","Rebecca Bainbridge","Rebecca Thorn","Reece Shearsmith",
+"Regan Bailey Walker","Richard Peralta","Rita George","Rob Ottey","Robson Broad",
+"Rory Dempsey","Rose Rovira","Ruby Webb","Sabrina Pui Yee Chin","Safeena Ladha",
+"Sally Cheng","Sally Ferguson","Sally Frith","Sam Ebenezer","Sam Lilja",
+"Sarah Chapman","Sarah Lark","Sarah Thomas","Sebastien Torkia","Seb Philpott",
+"Shakara Brown","Shan Chana","Sharon Hobden","Shaofan Wilson","Simon Batho",
+"Simon Sturgess","Sophie Gabszewicz","Stella Mansfield","Stewart Clarke",
+"Steve Pemberton","Steve Rosen","Stuart Morley","Takane Funatsu","Tash Savidge",
+"Tess Dacre","Theo Barklem-Biggs","Tilly George","Ting Fang","Tinky Walker",
+"Tom Carter Miles","Tom Siracusa","Tomm Ingram","Toby Manley","Tristan Raines",
+"Verity Simmons","Victoria Chen","Victor Itang","Wendy Phillips","Wenshin Lee",
+"Yvonne Gilbert","Zoe Gale","Zoe Louise Gale"
+    ];
+
+    /* Convert names to objects */
+    let guests = guestNames.map(name => ({
+        name: name,
+        visits: 0,
+        lastVisit: "—"
+    }));
+
+    /* Save + load functions */
+    let sortDirection = { name: true, visits: true, lastVisit: true };
+
+    function save() {
+        localStorage.setItem("guests", JSON.stringify(guests));
+    }
+
+    function addGuest() {
+        const name = document.getElementById("guestName").value.trim();
+        if (!name) return alert("Enter a guest name.");
+        guests.push({ name, visits: 0, lastVisit: "—" });
+        save(); loadGuests();
+        document.getElementById("guestName").value = "";
+    }
+
+    function checkIn(index) {
+        guests[index].visits++;
+        guests[index].lastVisit = new Date().toLocaleString();
+        save(); loadGuests();
+    }
+
+    function searchGuests() {
+        const filter = document.getElementById("searchBox").value.toLowerCase();
+        const rows = document.querySelectorAll("#guestTable tbody tr");
+
+        rows.forEach(row => {
+            const name = row.children[0].innerText.toLowerCase();
+            row.style.display = name.includes(filter) ? "" : "none";
+        });
+    }
+
+    function sortBy(field) {
+        const direction = sortDirection[field] ? 1 : -1;
+        guests.sort((a, b) => (a[field] > b[field] ? 1*direction : -1*direction));
+        sortDirection[field] = !sortDirection[field];
+        save(); loadGuests();
+    }
+
+    function resetTonight() {
+        if (confirm("Clear all visit counts for tonight?")) {
+            guests.forEach(g => { g.visits = 0; g.lastVisit = "—"; });
+            save(); loadGuests();
+        }
+    }
+
+    function exportCSV() {
+        let csv = "Name,Visits,Last Visit\n";
+        guests.forEach(g => { csv += `${g.name},${g.visits},${g.lastVisit}\n`; });
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "IvyClubGuestList.csv"; a.click();
+    }
+
+    function loadGuests() {
+        const tbody = document.querySelector("#guestTable tbody");
+        tbody.innerHTML = "";
+        guests.forEach((guest, index) => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${guest.name}</td>
+                    <td>${guest.visits}</td>
+                    <td>${guest.lastVisit}</td>
+                    <td><button class="checkin-btn" onclick="checkIn(${index})">✓ Check-In</button></td>
+                </tr>
+            `;
+        });
+    }
+
+    loadGuests();
+</script>
+
+</body>
+</html>
